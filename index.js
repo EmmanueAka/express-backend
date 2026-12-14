@@ -95,6 +95,7 @@ app.post("/ask-ai", async (req, res) => {
                 }
             );
 
+
             const cfData = await cfResponse.json();
 
             if (!cfResponse.ok || !cfData.result?.image) {
