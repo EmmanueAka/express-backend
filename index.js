@@ -85,7 +85,7 @@ app.post("/ask-ai", async (req, res) => {
             }
 
             const cfResponse = await fetch(
-                `https://cloudflare.com{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+                "https://cloudflare.com" + CF_ACCOUNT_ID + "/ai/run/@cf/black-forest-labs/flux-1-schnell",
                 {
                     method: "POST",
                     headers: {
