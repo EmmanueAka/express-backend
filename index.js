@@ -84,23 +84,13 @@ app.post("/ask-ai", async (req, res) => {
                 });
             }
 
-            const cfUrl = [
-                "https://cloudflare.com",
-                "client",
-                "v4",
-                "accounts",
-                CF_ACCOUNT_ID,
-                "ai",
-                "run",
-                "@cf",
-                "black-forest-labs",
-                "flux-1-schnell"
-            ].join("/");
+            const model = "@cf/black-forest-labs/flux-1-schnell";
+            const cfUrl = `https://cloudflare.com{CF_ACCOUNT_ID}/ai/run/${model}`;
 
             const cfResponse = await fetch(cfUrl, {
                 method: "POST",
                 headers: {
-                    Authorization: "Bearer " + CF_API_TOKEN,
+                    Authorization: `Bearer ${CF_API_TOKEN}`,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
@@ -108,6 +98,7 @@ app.post("/ask-ai", async (req, res) => {
                     steps: 4
                 })
             });
+
 
             const cfData = await cfResponse.json();
 
