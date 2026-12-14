@@ -14,10 +14,14 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 
-// 1. Intent Router: Detects whether user wants Chat or Image Generation
+app.get("/", (req, res) => {
+    res.json({ status: "online", message: "AI Tutor backend is running!" });
+});
+
+// 1. Intent Router using active fast model: openai/gpt-oss-20b
 async function detectIntent(prompt) {
     const routerResponse = await groq.chat.completions.create({
-        model: "llama-3.1-8b-instant",
+        model: "openai/gpt-oss-20b",
         messages: [
             {
                 role: "system",
@@ -26,11 +30,11 @@ async function detectIntent(prompt) {
             { role: "user", content: prompt }
         ],
         temperature: 0,
-        max_tokens: 10
+        max_completion_tokens: 50
     });
 
     const intent = routerResponse.choices[0]?.message?.content?.trim().toUpperCase();
-    return intent === "IMAGE" ? "IMAGE" : "CHAT";
+    return intent?.includes("IMAGE") ? "IMAGE" : "CHAT";
 }
 
 app.post("/ask-ai", async (req, res) => {
@@ -41,10 +45,10 @@ app.post("/ask-ai", async (req, res) => {
     }
 
     try {
-        // CASE A: Uploaded Photo -> Groq Vision Agent
+        // CASE A: Uploaded Photo -> Active Multimodal Model (qwen/qwen3.8-27b)
         if (imageBase64) {
             const visionResponse = await groq.chat.completions.create({
-                model: "meta-llama/llama-4-scout-17b-16e-instruct",
+                model: "qwen/qwen3.8-27b",
                 messages: [
                     {
                         role: "user",
@@ -60,7 +64,7 @@ app.post("/ask-ai", async (req, res) => {
                         ]
                     }
                 ],
-                max_tokens: 1024
+                max_completion_tokens: 1024
             });
 
             return res.json({
@@ -69,7 +73,7 @@ app.post("/ask-ai", async (req, res) => {
             });
         }
 
-        // CASE B: Text Only -> Route between Image Generation and Chat
+        // CASE B: Text Only -> Route between Cloudflare Image Generation and Chat
         const intent = await detectIntent(prompt);
 
         if (intent === "IMAGE") {
@@ -95,7 +99,6 @@ app.post("/ask-ai", async (req, res) => {
                 }
             );
 
-
             const cfData = await cfResponse.json();
 
             if (!cfResponse.ok || !cfData.result?.image) {
@@ -113,7 +116,7 @@ app.post("/ask-ai", async (req, res) => {
             });
         }
 
-        // CASE C: Standard Chat -> Groq Tutor Agent
+        // CASE C: Standard Chat -> Groq Tutor Agent (openai/gpt-oss-120b)
         const chatResponse = await groq.chat.completions.create({
             model: "openai/gpt-oss-120b",
             messages: [
